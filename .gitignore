@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>徐小美贪吃蛇</title>
+    <!-- 微信全屏适配核心Meta -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="format-detection" content="telephone=no">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            touch-action: manipulation; /* 消除微信触摸延迟 */
+        }
+        body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 50%, #fecfef 100%);
+        }
+        /* 页面切换容器 */
+        .page {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .page.active {
+            display: flex;
+        }
+        /* 1. 开始页面 */
+        #start-page {
+            color: #fff;
+            text-align: center;
+        }
+        #start-page h1 {
+            font-size: 3rem;
+            margin-bottom: 3rem;
+            text-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            letter-spacing: 5px;
+        }
+        .mode-group {
+            width: 85%;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .mode-btn {
+            padding: 18px 0;
+            border: none;
+            border-radius: 50px;
+            background: rgba(255,255,255,0.2);
+            color: #fff;
+            font-size: 1.2rem;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .mode-btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: translateY(-2px);
+        }
+        .func-group {
+            margin-top: 2rem;
+            display: flex;
+            gap: 20px;
+        }
+        .func-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255,255,255,0.2);
+            color: #fff;
+            font-size: 1rem;
+            backdrop-filter: blur(10px);
+            cursor: pointer;
+        }
+        /* 2. 游戏页面 */
+        #game-page {
+            padding: 20px 0;
+            color: #fff;
+        }
+        .game-header {
+            width: 90%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .header-info {
+            display: flex;
+            gap: 20px;
+        }
+        .header-info span {
+            font-size: 1.1rem;
+            font-weight: bold;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        #game-board {
+            width: 90vw;
+            height: 60vh;
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            display: grid;
+            gap: 1px;
+            backdrop-filter: blur(5px);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+        }
+        .snake {
+            border-radius: 6px;
+            object-fit: cover;
+        }
+        .food {
+            border-radius: 50%;
+            background: linear-gradient(45deg, #ff6b6b, #ffd93d);
+            box-shadow: 0 0 15px rgba(255, 217, 61, 0.8);
+        }
+        .obstacle {
+            background: rgba(255,255,255,0.2);
+            border-radius: 6px;
+        }
+        .game-tip {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        /* 触摸操控区 */
+        .control-area {
+            width: 90%;
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .direction-pad {
+            width: 180px;
+            height: 180px;
+            display: grid;
+            grid-template-areas:
+                ". up ."
+                "left . right"
+                ". down .";
+            gap: 10px;
+        }
+        .dir-btn {
+            width: 55px;
+            height: 55px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            color: #fff;
+            font-size: 1.2rem;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        .up { grid-area: up; }
+        .left { grid-area: left; }
+        .right { grid-area: right; }
+        .down { grid-area: down; }
+        .ctrl-func {
+            margin-left: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .ctrl-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255,255,255,0.2);
+            color: #fff;
+            font-size: 1rem;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+        }
+        /* 3. 皮肤页面 */
+        #skin-page {
+            color: #fff;
+            padding: 20px;
+        }
+        #skin-page h2 {
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+        }
+        .skin-list {
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            max-height: 70vh;
+            overflow-y: auto;
+            padding-bottom: 20px;
+        }
+        .skin-item {
+            width: 80px;
+            height: 80px;
+            border-radius: 15px;
+            overflow: hidden;
+            border: 3px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .skin-item.active {
+            border-color: #ffd93d;
+            box-shadow: 0 0 15px rgba(255, 217, 61, 0.6);
+        }
+        .skin-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .custom-skin {
+            background: rgba(255,255,255,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+        }
+        #upload-skin {
+            display: none;
+        }
+        /* 4. 排行榜页面 */
+        #rank-page {
+            color: #fff;
+            padding: 20px;
+        }
+        #rank-page h2 {
+            margin-bottom: 20px;
+            font-size: 1.8rem; 1.8rem;
+        }
+        .rank-list {
+            width: 100%;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        .rank-item {
+            width: 100%;
+            padding: 15px 20px;
+            margin: 10px 0;
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(5px);
+        }
+        .rank-num {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #ffd93d;
+        }
+        /* 通用按钮 */
+        .back-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 45px;
+            height: 45px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            color: #fff;
+            font-size: 1.1rem;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+            z-index: 99;
+        }
+        .game-over-modal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80%;
+            padding: 25px;
+            background: rgba(255,255,255,0.9);
+            border-radius: 20px;
+            color: #ff9a9e;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            display: none;
+        }
+        .game-over-modal h3 {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+        }
+        .modal-btn {
+            margin-top: 20px;
+            padding: 10px 25px;
+            border: none;
+            border-radius: 30px;
+            background: #ff9a9e;
+            color: #fff;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- 1. 开始页面 -->
+    <div class="page active" id="start-page">
+        <h1>徐小美贪吃蛇</h1>
+        <div class="mode-group">
+            <button class="mode-btn" id="easy-mode">🐰 简单模式（无障碍物）</button>
+            <button class="mode-btn" id="hard-mode">🐲 困难模式（有障碍物）</button>
+            <button class="mode-btn" id="level-mode">🎯 关卡挑战（10关）</button>
+        </div>
+        <div class="func-group">
+            <button class="func-btn" id="skin-btn">🎨</button>
+            <button class="func-btn" id="rank-btn">🏆</button>
+        </div>
+    </div>
+
+    <!-- 2. 游戏页面 -->
+    <div class="page" id="game-page">
+        <button class="back-btn" id="game-back">←</button>
+        <div class="game-header">
+            <div class="header-info">
+                <span>分数: <span id="score">0</span></span>
+                <span>关卡: <span id="level">1</span></span>
+            </div>
+            <span id="speed-tip">速度: 1x</span>
+        </div>
+        <div id="game-board">
+            <div class="game-tip" id="game-tip">点击方向键移动贪吃蛇</div>
+            <div class="game-over-modal" id="over-modal">
+                <h3>游戏结束！</h3>
+                <p>最终分数: <span id="final-score">0</span></p>
+                <p>当前关卡: <span id="final-level">1</span></p>
+                <button class="modal-btn" id="restart-btn">再来一局</button>
+            </div>
+        </div>
+        <div class="control-area">
+            <div class="direction-pad">
+                <button class="dir-btn up">↑</button>
+                <button class="dir-btn left">←</button>
+                <button class="dir-btn right">→</button>
+                <button class="dir-btn down">↓</button>
+            </div>
+            <div class="ctrl-func">
+                <button class="ctrl-btn" id="pause-btn">⏸️</button>
+                <button class="ctrl-btn" id="resume-btn">▶️</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. 皮肤页面 -->
+    <div class="page" id="skin-page">
+        <button class="back-btn" id="skin-back">←</button>
+        <h2>皮肤商店</h2>
+        <div class="skin-list">
+            <div class="skin-item active" data-skin="default">
+                <img src="https://picsum.photos/80/80?random=1" alt="默认皮肤">
+            </div>
+            <div class="skin-item" data-skin="pink">
+                <img src="https://picsum.photos/80/80?random=2" alt="粉色皮肤">
+            </div>
+            <div class="skin-item" data-skin="blue">
+                <img src="https://picsum.photos/80/80?random=3" alt="蓝色皮肤">
+            </div>
+            <div class="skin-item custom-skin" id="custom-skin-btn">
+                自定义
+            </div>
+            <input type="file" id="upload-skin" accept="image/*">
+        </div>
+    </div>
+
+    <!-- 4. 排行榜页面 -->
+    <div class="page" id="rank-page">
+        <button class="back-btn" id="rank-back">←</button>
+        <h2>排行榜</h2>
+        <div class="rank-list" id="rank-list">
+            <!-- 排行榜数据由JS生成 -->
+        </div>
+    </div>
+
+    <script>
+        // ================= 全局配置 =================
+        const gridSize = 15; // 网格大小
+        let cellSize; // 单元格大小（自适应屏幕）
+        let gameMode = "easy"; // 默认模式
+        let currentLevel = 1; // 当前关卡
+        let maxLevel = 10; // 最大关卡
+        let score = 0; // 当前分数
+        let speed = 250; // 初始移动速度(ms)
+        let speedLevel = 1; // 速度等级
+
+        // 蛇的状态
+        let snake = [{x: Math.floor(gridSize/2), y: Math.floor(gridSize/2)}];
+        let direction = "right";
+        let snakeSkin = "https://picsum.photos/80/80?random=1"; // 默认皮肤
+
+        // 游戏状态
+        let food = {x: 3, y: 3};
+        let obstacles = []; // 障碍物数组
+        let gameInterval;
+        let isPaused = false;
+        let rankList = JSON.parse(localStorage.getItem("xuxiaomei-snake-rank")) || []; // 本地排行榜
+
+        // DOM元素
+        const gameBoard = document.getElementById("game-board");
+        const overModal = document.getElementById("over-modal");
+        const pages = document.querySelectorAll(".page");
+
+        // ================= 页面初始化 =================
+        window.onload = () => {
+            // 自适应单元格大小
+            cellSize = (gameBoard.clientWidth / gridSize) - 1;
+            gameBoard.style.gridTemplateColumns = `repeat(${gridSize}, ${cellSize}px)`;
+            gameBoard.style.gridTemplateRows = `repeat(${gridSize}, ${cellSize}px)`;
+            
+            // 初始化排行榜
+            renderRank();
+        }
+
+        // ================= 页面切换 =================
+        // 开始页面按钮
+        document.getElementById("easy-mode").addEventListener("click", () => startGame("easy"));
+        document.getElementById("hard-mode").addEventListener("click", () => startGame("hard"));
+        document.getElementById("level-mode").addEventListener("click", () => startGame("level"));
+        document.getElementById("skin-btn").addEventListener("click", () => switchPage("skin-page"));
+        document.getElementById("rank-btn").addEventListener("click", () => switchPage("rank-page"));
+
+        // 返回按钮
+        document.getElementById("game-back").addEventListener("click", () => {
+            clearInterval(gameInterval);
+            switchPage("start-page");
+        });
+        document.getElementById("skin-back").addEventListener("click", () => switchPage("start-page"));
+        document.getElementById("rank-back").addEventListener("click", () => switchPage("start-page"));
+
+        // 切换页面函数
+        function switchPage(pageId) {
+            pages.forEach(page => page.classList.remove("active"));
+            document.getElementById(pageId).classList.add("active");
+        }
+
+        // ================= 游戏核心逻辑 =================
+        // 开始游戏
+        function startGame(mode) {
+            gameMode = mode;
+            resetGame();
+            switchPage("game-page");
+            generateObstacles();
+            drawGame();
+            gameInterval = setInterval(() => {
+                if(!isPaused) {
+                    moveSnake();
+                    drawGame();
+                }
+            }, speed);
+        }
+
+        // 重置游戏
+        function resetGame() {
+            score = 0;
+            currentLevel = 1;
+            speed = 250;
+            speedLevel = 1;
+            isPaused = false;
+            snake = [{x: Math.floor(gridSize/2), y: Math.floor(gridSize/2)}];
+            direction = "right";
+            obstacles = [];
+            food = generateFood();
+            document.getElementById("score").textContent = score;
+            document.getElementById("level").textContent = currentLevel;
+            document.getElementById("speed-tip").textContent = `速度: ${speedLevel}x`;
+            overModal.style.display = "none";
+        }
+
+        // 生成食物
+        function generateFood() {
+            let newFood;
+            do {
+                newFood = {
+                    x: Math.floor(Math.random() * gridSize),
+                    y: Math.floor(Math.random() * gridSize)
+                };
+            } while(
+                snake.some(seg => seg.x === newFood.x && seg.y === newFood.y) ||
+                obstacles.some(obs => obs.x === newFood.x && obs.y === newFood.y)
+            );
+            return newFood;
+        }
+
+        // 生成障碍物
+        function generateObstacles() {
+            if(gameMode === "easy") return;
+            const obsCount = gameMode === "hard" ? 8 : currentLevel * 2;
+            obstacles = [];
+            for(let i=0; i<obsCount; i++) {
+                let obs;
+                do {
+                    obs = {
+                        x: Math.floor(Math.random() * gridSize),
+                        y: Math.floor(Math.random() * gridSize)
+                    };
+                } while(
+                    snake.some(seg => seg.x === obs.x && seg.y === obs.y) ||
+                    food.x === obs.x && food.y === obs.y ||
+                    obstacles.some(o => o.x === obs.x && o.y === obs.y)
+                );
+                obstacles.push(obs);
+            }
+        }
+
+        // 移动蛇
+        function moveSnake() {
+            const head = {...snake[0]};
+            switch(direction) {
+                case "up": head.y--; break;
+                case "down": head.y++; break;
+                case "left": head.x--; break;
+                case "right": head.x++; break;
+            }
+            snake.unshift(head);
+
+            // 吃到食物
+            if(head.x === food.x && head.y === food.y) {
+                score += 10 * speedLevel;
+                document.getElementById("score").textContent = score;
+                food = generateFood();
+                
+                // 关卡升级
+                if(gameMode === "level" && score >= currentLevel * 50) {
+                    currentLevel++;
+                    document.getElementById("level").textContent = currentLevel;
+                    if(currentLevel > maxLevel) {
+                        gameWin();
+                        return;
+                    }
+                    // 提升速度
+                    speed = Math.max(100, speed - 20);
+                    speedLevel++;
+                    document.getElementById("speed-tip").textContent = `速度: ${speedLevel}x`;
+                    clearInterval(gameInterval);
+                    gameInterval = setInterval(() => {
+                        if(!isPaused) {
+                            moveSnake();
+                            drawGame();
+                        }
+                    }, speed);
+                    generateObstacles();
+                }
+            } else {
+                snake.pop();
+            }
+
+            // 碰撞检测
+            if(checkCollision()) {
+                gameOver();
+            }
+        }
+
+        // 碰撞检测
+        function checkCollision() {
+            const head = snake[0];
+            // 撞墙
+            if(head.x < 0 || head.x >= gridSize || head.y < 0 || head.y >= gridSize) return true;
+            // 撞自己
+            if(snake.slice(1).some(seg => seg.x === head.x && seg.y === head.y)) return true;
+            // 撞障碍物
+            if(obstacles.some(obs => obs.x === head.x && obs.y === head.y)) return true;
+            return false;
+        }
+
+        // 游戏结束
+        function gameOver() {
+            clearInterval(gameInterval);
+            document.getElementById("final-score").textContent = score;
+            document.getElementById("final-level").textContent = currentLevel;
+            overModal.style.display = "block";
+            // 保存排行榜
+            saveRank();
+        }
+
+        // 游戏胜利
+        function gameWin() {
+            clearInterval(gameInterval);
+            alert(`恭喜通关！最终分数: ${score}`);
+            saveRank();
+            switchPage("start-page");
+        }
+
+        // 绘制游戏画面
+        function drawGame() {
+            gameBoard.innerHTML = '<div class="game-tip" id="game-tip">点击方向键移动贪吃蛇</div>';
+            // 绘制蛇
+            snake.forEach(seg => {
+                const snakeEl = document.createElement("img");
+                snakeEl.className = "snake";
+                snakeEl.src = snakeSkin;
+                = snakeSkin;
+                snakeEl.style.gridRowStart = seg.y + 1;
+                snakeEl.style.gridColumnStart = seg.x + 1;
+                snakeEl.style.width = `${cellSize}px`;
+                snakeEl.style.height = `${cellSize}px`;
+                gameBoard.appendChild(snakeEl);
+            });
+            // 绘制食物
+            const foodEl = document.createElement("div");
+            foodEl.className = "food";
+            foodEl.style.gridRowStart = food.y + 1;
+            foodEl.style.gridColumnStart = food.x + 1;
+            gameBoard.appendChild(foodEl);
+            // 绘制障碍物
+            obstacles.forEach(obs => {
+                const obsEl = document.createElement("div");
+                obsEl.className = "obstacle";
+                obsEl.style.gridRowStart = obs.y + 1;
+                obsEl.style.gridColumnStart = obs.x + 1;
+                gameBoard.appendChild(obsEl);
+            });
+        }
+
+        // ================= 操控与功能 =================
+        // 方向控制
+        document.querySelectorAll(".dir-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const dir = btn.classList[1];
+                // 禁止反向
+                if(dir === "up" && direction !== "down") direction = dir;
+                else if(dir === "down" && direction !== "up") direction = dir;
+                else if(dir === "left" && direction !== "right") direction = dir;
+                else if(dir === "right" && direction !== "left") direction = dir;
+            });
+        });
+
+        // 暂停/继续
+        document.getElementById("pause-btn").addEventListener("click", () => isPaused = true);
+        document.getElementById("resume-btn").addEventListener("click", () => isPaused = false);
+
+        // 再来一局
+        document.getElementById("restart-btn").addEventListener("click", () => startGame(gameMode));
+
+        // ================= 皮肤系统 =================
+        // 选择预设皮肤
+        document.querySelectorAll(".skin-item").forEach(item => {
+            if(item.dataset.skin) {
+                item.addEventListener("click", () => {
+                    document.querySelectorAll(".skin-item").forEach(i => i.classList.remove("active"));
+                    item.classList.add("active");
+                    snakeSkin = item.querySelector("img").src;
+                });
+            }
+        });
+
+        // 自定义皮肤
+        document.getElementById("custom-skin-btn").addEventListener("click", () => {
+            document.getElementById("upload-skin").click();
+        });
+
+        document.getElementById("upload-skin").addEventListener("change", (e) => {
+            const file = e.target.files[0];
+            if(file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    snakeSkin = event.target.result;
+                    // 预览自定义皮肤
+                    document.querySelectorAll(".skin-item").forEach(i => i.classList.remove("active"));
+                    const customItem = document.getElementById("custom-skin-btn");
+                    customItem.classList.add("active");
+                    customItem.innerHTML = `<img src="${snakeSkin}" alt="自定义皮肤" style="width:100%;height:100%;object-fit:cover;">`;
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // ================= 排行榜系统 =================
+        // 保存排行榜
+        function saveRank() {
+            const rankItem = {score: score, level: currentLevel, time: new Date().toLocaleString()};
+            rankList.push(rankItem);
+            // 只保留前10名
+            rankList.sort((a,b) => b.score - a.score);
+            rankList = rankList.slice(0,10);
+            localStorage.setItem("xuxiaomei-snake-rank", JSON.stringify(rankList));
+            renderRank();
+        }
+
+        // 渲染排行榜
+        function renderRank() {
+            const rankListEl = document.getElementById("rank-list");
+            rankListEl.innerHTML = "";
+            rankList.forEach((item, index) => {
+                const rankItem = document.createElement("div");
+                rankItem.className = "rank-item";
+                rankItem.innerHTML = `
+                    <span class="rank-num">${index+1}</span>
+                    <span>分数: ${item.score}</span>
+                    <span>关卡: ${item.level}</span>
+                `;
+                rankListEl.appendChild(rankItem);
+            });
+            if(rankList.length === 0) {
+                rankListEl.innerHTML = '<div class="rank-item"><span>暂无记录</span></div>';
+            }
+        }
+    </script>
+</body>
+</html>
